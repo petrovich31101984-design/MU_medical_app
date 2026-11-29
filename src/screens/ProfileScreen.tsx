@@ -4,6 +4,7 @@ import { useDataStore, getUnsentSheetIds } from '../store/dataStore';
 import { useSyncStore } from '../store/syncStore';
 import { ExpenseSheet } from '../types';
 import ScreenHeader from '../components/ScreenHeader';
+import FitText from '../components/FitText';
 
 interface ProfileScreenProps {
   onBack: () => void;
@@ -75,7 +76,10 @@ export default function ProfileScreen({ onBack, onEditExpenseSheet }: ProfileScr
         <div className="w-20 h-20 rounded-full bg-blue-600 flex items-center justify-center mb-4">
           <span className="text-3xl font-bold text-white">{initials}</span>
         </div>
-        <h2 className="text-2xl font-bold text-slate-800 mb-1">{employee.fullName}</h2>
+        {/* ФИО всегда в одну строку: длинное уменьшается по ширине экрана */}
+        <h2 className="w-full mb-1">
+          <FitText text={employee.fullName} maxFontSize={24} className="font-bold text-slate-800 leading-8" />
+        </h2>
         <p className="text-base text-slate-500">{employee.position}</p>
       </div>
 
