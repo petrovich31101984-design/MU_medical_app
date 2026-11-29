@@ -1,12 +1,15 @@
 package ru.smu.employee;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -31,6 +34,10 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private static final String APP_URL = BuildConfig.APP_URL;
+    private static final int REQUEST_NOTIFICATIONS = 1;
+
+    /** Приложение на экране — фоновая проверка не показывает уведомление (сотрудник и так всё видит) */
+    static volatile boolean isVisible = false;
 
     private WebView webView;
     private View offlineView;
@@ -70,6 +77,16 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient()); // confirm()/alert() показываются как диалоги
+        // window.SMUmApp: сайт сообщает, кто вошёл, — для уведомлений о новых сообщениях
+        webView.addJavascriptInterface(new AppBridge(this), "SMUmApp");
+
+        Notifications.createChannel(this);
+        if (!new NotifyStore(this).employeeId().isEmpty()) CheckWorker.schedule(this);
+        // Android 13+: разрешение на уведомления спрашивается один раз
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
         webView.setWebViewClient(new AppClient());
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
@@ -167,12 +184,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        isVisible = true;
+        // Сотрудник открыл приложение — уведомление и счётчик на иконке больше не нужны
+        Notifications.cancel(this);
+        new NotifyStore(this).setPending(0);
         webView.onResume();
         CookieManager.getInstance().flush();
     }
 
     @Override
     protected void onPause() {
+        isVisible = false;
         webView.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
