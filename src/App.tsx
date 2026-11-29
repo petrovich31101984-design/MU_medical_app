@@ -17,6 +17,7 @@ import SettingsScreen from './screens/SettingsScreen';
 import { logoutButtonClass } from './components/ScreenHeader';
 import InitialStockScreen from './screens/InitialStockScreen';
 import SmuLoader from './components/SmuLoader';
+import { useNativeAppSync } from './nativeApp';
 
 type Screen = 'Setup' | 'Login' | 'Home' | 'ExpenseSheet' | 'Messages' | 'Announcements' | 'Profile' | 'Return' | 'Settings' | 'InitialStock';
 type InitialStockStatus = 'checking' | 'required' | 'completed' | 'error';
@@ -29,6 +30,8 @@ export default function App() {
   const [initialStockStatus, setInitialStockStatus] = useState<InitialStockStatus>('checking');
   const [stockCheckAttempt, setStockCheckAttempt] = useState(0);
   const [editingExpenseSheet, setEditingExpenseSheet] = useState<ExpenseSheet | null>(null);
+  // APK: уведомления и счётчик на иконке о новых сообщениях и объявлениях
+  useNativeAppSync();
 
   useEffect(() => {
     // Инициализация API
